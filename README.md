@@ -15,3 +15,7 @@
 字典作者：米米（[LemonPP-tr/ragnasurvivors-zh-tw](https://github.com/LemonPP-tr/ragnasurvivors-zh-tw)）。本專案不含字典內容，腳本執行時讀取固定版本。
 
 `mobs-untranslated.json` 是字典尚未收錄的怪物名（`id`、原名、待填的 `zh`）。
+
+## 熱更
+
+安裝的是載入器，每次開遊戲會抓本專案最新的 `runtime.js` 執行。改 `runtime.js` 並推送後，使用者重新整理即套用（GitHub raw 約有 5 分鐘快取）。
