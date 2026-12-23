@@ -301,7 +301,7 @@
     // 翻譯檔載入完、遊戲套用之前，先換成中文
     code = patch(code, 'ce[u]?.().catch(()=>{})]);', 'ce[u]?.().catch(()=>{}),window.__zh.ready]);window.__zh.apply(e,t,o);');
     // 通知裡的「數量 + 道具名」
-    code = patch(code, 'function p(e){if(!v||!e||!P.test(e))return e;', 'function p(e){if(!v||!e||!P.test(e))return e;const zq=window.__zh.counted(e)??window.__zh.mobsInside(e);if(zq!==null)return zq;');
+    code = patch(code, 'function p(e){if(!v||!e||!P.test(e))return e;', 'function p(e){if(!v||!e||!P.test(e))return e;const zq=window.__zh.counted(e);if(zq!==null)return zq;const zo=zp(e);return window.__zh.mobsInside(zo)??zo}function zp(e){if(!v||!e||!P.test(e))return e;');
     // 道具檔抓回來之後換成中文
     code = patch(code, '.then(e=>e.ok?e.json():null)', '.then(e=>e.ok?e.json():null).then(j=>window.__zh.items(j))');
 
