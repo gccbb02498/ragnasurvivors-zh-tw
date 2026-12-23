@@ -12,7 +12,11 @@
   const KEYS = { // en-*.js 的 key → 中文
     'login.f.pwPh': '8 個字元以上',
   };
-  const UI = {}; // 葡萄牙文原文 → 中文
+  const UI = { // 葡萄牙文原文 → 中文
+    // 官方的短句型「Selar {0}」會搶先比中整句，補一條更長的讓它贏
+    'Selar põe {0} de Tributo no fruto: ele volta travado em todo Ritual seu por {1}, até você levar.':
+      '封存會把 {0} 貢品放進果實：它會在你每次儀式中以鎖定狀態回來，需付 {1}，直到你拿走它。',
+  };
   const MOBS = {}; // 怪物 id → 中文（字典沒收的填這裡，id 見 mobs-untranslated.json）
 
   // ===== 預先內嵌的遊戲資料（取自 chars-*.js，遊戲改版後要重新產生） =====
