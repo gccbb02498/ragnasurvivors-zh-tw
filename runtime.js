@@ -26,6 +26,9 @@
   // 寫在主程式裡、帶英文名的活動道具
   const EVENT_NAMES = ["Album Raffle","Antonio","Arena of Magic Cape","Beelzebub's Broken Crown","Big Luck Raffle","Blessing Raffle","Cartographer's Stele","Chalice of the Lord of Flies","Christmas Cookie","Christmas Gift","Christmas Goblin","Christmas Jakk","Christmas Lunatic","Christmas Orc","Christmas Stocking","Crimson Soul Lantern","Crimson Tree Seed","Crimson Whirl Scythes","Enriched Raffle","Eternal Memory Ring","Eternity Fragment","Gift Stealing Raccoon","Guide of the Dead's Mask","Hideout Raffle","Hode Desert","Horde Stele","Hourglass Raffle","Ifrit's Eternal Ember","Juperos Ruins","King's Stele","Laboratory 3","Lighthalzen Field","Memory Candle","Morroc Crater","Morroc Incarnations","Morroc's Black Sand","Rachel Fields","Rare {a} and {b} Stele","Reroll Token","Rift Stele","Rosary of Souls","Shard of Morroc's Heart","Sleipnir, Odin's Steed","Socks Stealing Raccoon","Strong Stone Raffle","Swift Hourglass","Token Raffle","Tower Key","Tower Raffle","Treasure Stele","Tree Stele"];
 
+  // 掉落通知括號裡的稀有度，用前三個字母對（Raro／Rara 同一個）
+  const RARITY = { Com: '普通', Rar: '稀有', Épi: '史詩', Len: '傳說' };
+
   // ===== 套用翻譯 =====
 
   // 葡文直翻中文語意容易走樣，只接受「遊戲官方英文 → 中文」；看起來是葡文的字串略過
@@ -129,7 +132,8 @@
     // 中文句子裡夾著沒翻的怪物名或道具名（例如「對 Poring 傷害」），逐一換掉
     mobsInside(text) {
       if (!mobPattern || !/[\u4e00-\u9fff]/.test(text)) return null;
-      const out = text.replace(mobPattern, (name) => mobZh.get(name));
+      const out = text.replace(mobPattern, (name) => mobZh.get(name))
+        .replace(/\((Comum|Rar[oa]|Épic[oa]|Lendári[oa])\)/g, (all, word) => `(${RARITY[word.slice(0, 3)]})`);
       return out === text ? null : out;
     },
     // 「2x 道具名」這種拼出來的字，拆開查道具名
