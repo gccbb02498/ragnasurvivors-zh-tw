@@ -126,6 +126,14 @@
           const out = MOBS[id] ?? (Object.hasOwn(ui.default, name) || isPortuguese(name) ? name : zh(name));
           if (/[\u4e00-\u9fff]/.test(out)) ui.default[name] = out;
         }
+        // 米米字典裡葡文直接對中文的整句。官方有英文的句子上面已處理，這裡不覆蓋
+        // 只收有空格的句子，避免單一單字撞到玩家名
+        for (const text of Object.keys(dict)) {
+          if (!text.includes(' ') || Object.hasOwn(ui.default, text)) continue;
+          if (/[\u4e00-\u9fff]/.test(text) || !isPortuguese(text)) continue;
+          const out = zh(text);
+          if (/[\u4e00-\u9fff]/.test(out)) ui.default[text] = out;
+        }
         Object.assign(ui.default, UI);
       }
     },
