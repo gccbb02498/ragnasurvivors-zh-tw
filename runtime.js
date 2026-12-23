@@ -243,6 +243,18 @@
       if (document.querySelector('script[type=module][src]')) return fail('注入太晚');
       (document.head || document.documentElement).appendChild(map);
       window.__i18nHook = 'ok';
+
+    // 右上角浮水印：半透明、不擋點擊
+    const watermark = () => {
+      const mark = document.createElement('div');
+      mark.id = 'zh-watermark';
+      mark.setAttribute('data-notr', '');
+      mark.textContent = '繁中化：米米字典';
+      mark.style.cssText = 'position:fixed;top:4px;right:6px;z-index:2147483646;pointer-events:none;user-select:none;opacity:.55;color:#fff;font:11px sans-serif;text-shadow:0 0 3px #000';
+      document.body.appendChild(mark);
+    };
+    if (document.body) watermark();
+    else document.addEventListener('DOMContentLoaded', watermark);
     };
     if (document.documentElement) insert();
     else {
