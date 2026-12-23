@@ -7,6 +7,8 @@
   // 字典：LemonPP-tr/ragnasurvivors-zh-tw 的 dict.json（英文原文 → 中文）
   // 每次都抓最新版，只當資料讀取
   const DICT_URL = 'https://raw.githubusercontent.com/LemonPP-tr/ragnasurvivors-zh-tw/main/dict.json';
+  // 新格式（依官方分類）。有這個檔就覆蓋在上面那份之上，沒有就略過
+  const DICT_V2_URL = DICT_URL.replace('dict.json', 'dict.v2.json');
 
   // 想改掉字典裡的翻譯時填這裡，會蓋過字典
   const KEYS = { // en-*.js 的 key → 中文
@@ -52,20 +54,69 @@
     }
   };
 
-  // 先抓最新版；抓不到才用上次存下來的
-  const loadDict = async () => {
+  // 先抓最新版；抓不到才用上次存下來的。missing：檔案不存在時回傳的內容
+  let loadedDict = null;
+  let loadedDictV2 = null;
+  const download = async (url, missing) => {
     const cache = await caches.open('zh-dict').catch(() => null);
     try {
-      const res = await fetch(DICT_URL, { signal: AbortSignal.timeout(15000) });
+      const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      if (res.status === 404 && missing !== undefined) {
+        await cache?.delete(url).catch(() => {});
+        return missing;
+      }
       if (!res.ok) throw new Error(`字典下載失敗 ${res.status}`);
-      await cache?.put(DICT_URL, res.clone()).catch(() => {});
-      loadedDict = await res.text();
-      return JSON.parse(loadedDict);
+      await cache?.put(url, res.clone()).catch(() => {});
+      return res.text();
     } catch (e) {
-      const old = await cache?.match(DICT_URL);
-      if (!old) throw e;
-      console.warn('[zh] 改用上次下載的字典', e);
-      return old.json();
+      const old = await cache?.match(url);
+      if (old) {
+        console.warn('[zh] 改用上次下載的字典', e);
+        return old.text();
+      }
+      if (missing !== undefined) return missing;
+      throw e;
+    }
+  };
+
+  // 新格式 { _format: 2, 分類…: { key: { en 或 name, zh } } } → 原文 → 中文
+  const flatten = (json) => {
+    const own = {};
+    const visit = (node, key) => {
+      if (!node || typeof node !== 'object') return;
+      if (typeof node.zh === 'string') {
+        const source = node.en ?? node.name ?? key;
+        if (node.zh && !Object.hasOwn(own, source)) own[source] = node.zh;
+        return;
+      }
+      for (const [k, v] of Object.entries(node)) visit(v, k);
+    };
+    for (const [k, v] of Object.entries(json)) if (!k.startsWith('_')) visit(v, k);
+    return own;
+  };
+
+  let hardcoded = []; // 新格式裡寫死在程式中的原文
+  const loadDict = async () => {
+    const [oldText, newText] = await Promise.all([
+      download(DICT_URL).catch((e) => e),
+      download(DICT_V2_URL, ''),
+    ]);
+    loadedDictV2 = newText;
+    let base = {};
+    if (typeof oldText === 'string') {
+      loadedDict = oldText;
+      const json = JSON.parse(oldText);
+      base = json._format === 2 ? flatten(json) : json;
+    } else if (!newText) throw oldText;
+    if (!newText) return base;
+    try {
+      const json = JSON.parse(newText);
+      if (json._format !== 2) throw new Error('缺少 "_format": 2');
+      hardcoded = Object.keys(json.hardcoded ?? {});
+      return { ...base, ...flatten(json) };
+    } catch (e) {
+      console.warn('[zh] dict.v2.json 格式錯誤，只用舊字典', e);
+      return base;
     }
   };
 
@@ -134,6 +185,10 @@
           const out = zh(text);
           if (/[\u4e00-\u9fff]/.test(out)) ui.default[text] = out;
         }
+        for (const text of hardcoded) {
+          const out = zh(text);
+          if (out !== text && !Object.hasOwn(ui.default, text)) ui.default[text] = out;
+        }
         Object.assign(ui.default, UI);
       }
     },
@@ -174,7 +229,6 @@
   };
   const gameEntry = (html) => html.match(/\/assets\/index-[\w-]+\.js/)?.[0];
   let loadedGame = null;
-  let loadedDict = null;
 
   const notify = (what) => {
     if (document.getElementById('zh-update') || !document.body) return;
@@ -206,10 +260,12 @@
     };
     await Promise.all([
       check('翻譯', DICT_URL, (t) => t, loadedDict),
+      // 原本沒有這個檔時記成 'none'，之後出現也會提醒
+      check('翻譯', DICT_V2_URL, (t) => t, loadedDictV2 === '' ? 'none' : loadedDictV2),
       check('中文化腳本', RUNTIME_URL, (t) => t, loadedRuntime),
       check('遊戲', '/', gameEntry, loadedGame),
     ]);
-    if (changed.length) notify(changed.join('、'));
+    if (changed.length) notify([...new Set(changed)].join('、'));
   };
   // 記下開遊戲當下的版本
   latest('/').then((html) => { loadedGame = gameEntry(html); }).catch(() => {});
