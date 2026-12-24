@@ -316,6 +316,47 @@
       (document.head || document.documentElement).appendChild(map);
       window.__i18nHook = 'ok';
 
+    // Double XP 時段：遊戲給的是巴西利亞時間（UTC−3），改成這台電腦的時區
+    const localTimes = () => {
+      const now = new Date();
+      const shift = 180 - now.getTimezoneOffset(); // 當地比巴西利亞快幾分鐘
+      if (!shift) return;
+      const two = (n) => String(n).padStart(2, '0');
+      const move = (h, m) => {
+        const t = (((+h * 60 + +(m || 0) + shift) % 1440) + 1440) % 1440;
+        return [two(Math.floor(t / 60)), two(t % 60)];
+      };
+      const utc = -now.getTimezoneOffset() / 60;
+      const zone = `當地時間（UTC${utc < 0 ? '−' : '+'}${Math.abs(utc)}）`;
+      const convert = () => {
+        // 視窗裡的 01:00–03:00
+        for (const el of document.querySelectorAll('.dxp-wins span:not([data-zh-tz])')) {
+          el.setAttribute('data-zh-tz', '');
+          el.textContent = el.textContent.replace(/(\d\d):(\d\d)/g, (_, h, m) => move(h, m).join(':'));
+        }
+        // 左側徽章的 01h-03h
+        for (const el of document.querySelectorAll('#dxp-badge i:not([data-zh-tz])')) {
+          if (!/\d\dh/.test(el.textContent)) continue;
+          el.setAttribute('data-zh-tz', '');
+          el.textContent = el.textContent.replace(/(\d\d)h(\d\d)?/g, (_, h, m) => {
+            const [hh, mm] = move(h, m);
+            return hh + 'h' + (mm === '00' ? '' : mm);
+          });
+        }
+        // 說明文字的時區
+        const note = document.querySelector('.dxp-card .dxp-muted');
+        if (!note) return;
+        for (const node of note.childNodes) {
+          if (node.nodeType === 3 && /巴西利亞時間/.test(node.data)) {
+            node.data = node.data.replace(/巴西利亞時間(\s*[（(]UTC[^）)]*[）)])?/, zone);
+          }
+        }
+      };
+      new MutationObserver(convert).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    };
+    if (document.documentElement) localTimes();
+    else document.addEventListener('DOMContentLoaded', localTimes);
+
     // 右上角浮水印：半透明、不擋點擊
     const watermark = () => {
       const mark = document.createElement('div');
